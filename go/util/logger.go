@@ -141,6 +141,17 @@ func (o *Loggers) Config(fileName string, maxSize int, maxFiles int, console boo
 		o.output = &w
 		log.SetOutput(&w)
 	}
+	o.configTags(logFlags, tags...)
+}
+
+// ConfigOutput logs the tags to an output the application owns. Unlike Config it creates no file and leaves
+// the standard logger alone: an application that injects its output owns its logging.
+func (o *Loggers) ConfigOutput(output io.Writer, logFlags int, tags ...string) {
+	o.output = output
+	o.configTags(logFlags, tags...)
+}
+
+func (o *Loggers) configTags(logFlags int, tags ...string) {
 	o.loggerMap = make(map[string]*log.Logger)
 	for i := range tags {
 		prefix := tags[i]
@@ -169,6 +180,12 @@ var loggers Loggers
 
 func ConfigLoggers(fileName string, maxSize int, maxFiles int, console bool, flags int, tags ...string) {
 	loggers.Config(fileName, maxSize, maxFiles, console, flags, tags...)
+}
+
+// ConfigLoggersOutput is ConfigLoggers for an application whose logging belongs to another facility: the
+// tagged loggers write to output, for instance that facility's writer, so both log to one place.
+func ConfigLoggersOutput(output io.Writer, flags int, tags ...string) {
+	loggers.ConfigOutput(output, flags, tags...)
 }
 
 func Log(tag string) *log.Logger {
