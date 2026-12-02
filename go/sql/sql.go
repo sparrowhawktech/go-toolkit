@@ -313,6 +313,7 @@ func buildObjectFields(value reflect.Value) []reflect.Value {
 
 func ForInsert(template interface{}, offset int, buffer *bytes.Buffer) {
 	objectType := reflect.TypeOf(template)
+	util.WriteString("(", buffer)
 	forSelect(objectType, nil, offset, buffer)
 	util.WriteString(") values(", buffer)
 	n := 0
@@ -321,6 +322,7 @@ func ForInsert(template interface{}, offset int, buffer *bytes.Buffer) {
 			util.WriteString(", ", buffer)
 		}
 		n++
+		util.WriteString("$", buffer)
 		util.WriteString(strconv.Itoa(n), buffer)
 	}
 	util.WriteString(")", buffer)

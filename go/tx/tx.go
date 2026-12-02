@@ -59,7 +59,7 @@ func (o *Transaction) InsertMapped(schema string, data interface{}) int64 {
 	key := schema + "." + name
 	stmt, ok := o.insMap[key]
 	if !ok {
-		buf := bytes.NewBufferString("insert into")
+		buf := bytes.NewBufferString("insert into ")
 		util.WriteString(schema, buf)
 		util.WriteString(".", buf)
 		util.WriteString(name, buf)
@@ -79,7 +79,7 @@ func (o *Transaction) UpdateMapped(schema string, entity interface{}) int64 {
 	key := schema + "." + name
 	stmt, ok := o.updMap[key]
 	if !ok {
-		buf := bytes.NewBufferString("update")
+		buf := bytes.NewBufferString("update ")
 		util.WriteString(schema, buf)
 		util.WriteString(".", buf)
 		util.WriteString(name, buf)
