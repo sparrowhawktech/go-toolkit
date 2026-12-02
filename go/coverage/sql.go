@@ -18,6 +18,12 @@ type Config struct {
 	InitScripts                      []string               `json:"initScripts"`
 	ApplicationPullIntervalInSeconds *int                   `json:"applicationPullIntervalInSeconds"`
 	PatchesFile                      *string                `json:"patchesFile"`
+	// CreateOptions, when set, follows `create database "<name>"`: e.g. a template and locale provider, so the
+	// database orders text as the one it stands in for.
+	CreateOptions *string `json:"createOptions"`
+	// StopOnError, when true, makes a failing statement fail its script, and with it SetupDb, instead of letting
+	// the rest run against a half-built database.
+	StopOnError *bool `json:"stopOnError"`
 }
 
 func SetupDb(config Config, dbName string, callback func(txCtx *tx.Transaction)) {
@@ -35,13 +41,17 @@ func SetupDb(config Config, dbName string, callback func(txCtx *tx.Transaction))
 
 	ExecuteDB(noDbConfig, func(db *sql.DB) {
 		util.Log("info").Printf("Creating %s", dbName)
-		_, err := db.Exec("create database \"" + dbName + "\"")
+		statement := "create database \"" + dbName + "\""
+		if config.CreateOptions != nil {
+			statement += " " + *config.CreateOptions
+		}
+		_, err := db.Exec(statement)
 		util.CheckErr(err)
 	})
 
 	for _, spec := range config.InitScripts {
 		util.Log("info").Printf("Executing %s", spec)
-		util.RunCmd("psql", *config.DatasourceConfig.Name, "-a", "-f", *config.SqlFolder+"/"+spec)
+		runScript(config, spec)
 	}
 
 	if config.PatchesFile != nil && util.FileExists(*config.PatchesFile) {
@@ -67,8 +77,16 @@ func processSqlPatches(config Config) {
 			continue
 		}
 		util.Log("info").Printf("Executing %s", patchName)
-		util.RunCmd("psql", *config.DatasourceConfig.Name, "-a", "-f", *config.SqlFolder+"/"+patchName)
+		runScript(config, patchName)
 	}
+}
+
+func runScript(config Config, name string) {
+	args := []string{*config.DatasourceConfig.Name, "-a"}
+	if config.StopOnError != nil && *config.StopOnError {
+		args = append(args, "-v", "ON_ERROR_STOP=1")
+	}
+	util.RunCmd("psql", append(args, "-f", *config.SqlFolder+"/"+name)...)
 }
 
 func parseConnectionString(connStr string) (string, string) {
